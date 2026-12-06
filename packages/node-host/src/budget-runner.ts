@@ -160,7 +160,8 @@ export class BudgetRunner {
     let isNew = true;
     if (this.record) {
       try {
-        isNew = this.ledger.appendStep(ev, this.workspaceId);
+        const recorded = this.config.privacy.showPaths ? ev : { ...ev, targets: [] };
+        isNew = this.ledger.appendStep(recorded, this.workspaceId);
       } catch (e) {
         this.onError?.(e);
       }

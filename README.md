@@ -52,6 +52,18 @@ code --install-extension packages/extension/dist/tokenmancer.vsix
 
 The **Tokenmancer** activity-bar view meters the current workspace; the command palette opens Session Replay, the Simulator, or points the meter at another workspace.
 
+### Run the workshop example
+
+From the repository root, build the web app and open the bundled synthetic Copilot session.
+On macOS or Linux, these commands keep the example ledger separate from your normal runs:
+
+```sh
+pnpm --filter ./packages/webapp build
+TOKENMANCER_HOME="$(mktemp -d)" node packages/webapp/dist/server.js --tail examples/workshop-copilot.jsonl --open
+```
+
+The prompt card shows **1.40 log-reported credits** for one model call and **2.17 estimated credits** for another. The latter comprises 4,000 fresh input tokens, 4,000 cached input tokens and 1,000 output tokens. The intervening file read carries no model charge. All records, including the reported amount, are synthetic. Expand the steps to walk through the numbers with your audience.
+
 ## Surfaces
 
 | Surface | What it does |

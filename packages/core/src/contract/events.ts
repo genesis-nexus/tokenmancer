@@ -72,6 +72,8 @@ export interface StepEvent {
   usd: number;
   /** true = number came straight from the log; false = rate-table estimate. */
   exact: boolean;
+  /** Rate used for a Copilot estimate when the log omits or names a different model. */
+  estimateModel?: string;
 
   // --- text (either field may be '' when redacted) ---
   promptSnippet: string;

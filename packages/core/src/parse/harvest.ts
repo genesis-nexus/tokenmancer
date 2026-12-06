@@ -71,13 +71,20 @@ export function harvest(obj: unknown, out: Harvested = {}): Harvested {
       if ((KEY[field] as readonly string[]).includes(lk) && out[field] == null) {
         if (field === 'model' || field === 'reqType' || field === 'tool') {
           if (typeof v === 'string') out[field as StringField] = v;
-        } else if (typeof v === 'number') {
+        } else if (typeof v === 'number' && Number.isSafeInteger(v) && v >= 0) {
           out[field as NumericField] = v;
         }
       }
     }
     if (lk === 'copilotusage' && typeof v === 'string') out.copilotUsageStr = v;
-    if (out.nano == null && typeof v === 'number' && NANO_KEYS.includes(lk)) out.nano = v;
+    if (
+      out.nano == null &&
+      typeof v === 'number' &&
+      Number.isFinite(v) &&
+      v >= 0 &&
+      NANO_KEYS.includes(lk)
+    )
+      out.nano = v;
     if (lk === 'token_details' && Array.isArray(v)) out.tokenDetails = v as TokenDetail[];
     harvest(v, out);
   }

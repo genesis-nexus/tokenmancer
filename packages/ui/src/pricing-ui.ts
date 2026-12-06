@@ -9,7 +9,7 @@ export interface CostParts {
 
 /** Split one billed call's cost into the four segments, in credits. */
 export function costParts(ev: StepEvent): CostParts {
-  const r = rateFor(ev.model);
+  const r = rateFor(ev.estimateModel ?? ev.model);
   return {
     read: (ev.cacheRead * r.cached) / 1e6,
     write: (ev.cacheWrite * r.cw) / 1e6,

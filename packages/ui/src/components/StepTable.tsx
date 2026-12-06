@@ -40,7 +40,10 @@ export function StepTable({ group }: { group: LoopGroup }) {
                 <td>{i + 1}</td>
                 <td>{stepMeta(s.stepKind).label}</td>
                 <td>{s.toolName || ''}</td>
-                <td>{shortModel(s.model)}</td>
+                <td>
+                  {shortModel(s.model)}
+                  {s.estimateModel && ` · assumed ${s.estimateModel} rate`}
+                </td>
                 <td>{(s.prompt || 0).toLocaleString()}</td>
                 <td>{(s.freshInput || 0).toLocaleString()}</td>
                 <td>{(s.cacheRead || 0).toLocaleString()}</td>

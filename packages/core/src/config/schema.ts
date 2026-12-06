@@ -39,7 +39,7 @@ export interface PrivacyConfig {
    * connection string ends up pasted, and you rarely reread one on purpose.
    */
   showToolQueries: boolean;
-  /** When false, only repo-relative tool targets are reported; absolute ones are dropped. */
+  /** When false, omit tool target paths from new ledger entries and displayed steps. */
   showPaths: boolean;
   /** When false, workspace filesystem paths are withheld from the workspace list. */
   exposeAbsolutePaths: boolean;

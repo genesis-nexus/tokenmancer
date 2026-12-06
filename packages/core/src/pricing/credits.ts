@@ -110,20 +110,36 @@ export interface TokenDetail {
 }
 
 /** Exact per-call AIC summed from the log's `token_details` (nano-AIU). */
-export function aicFromDetails(td: TokenDetail[]): number {
+export function aicFromDetails(details: TokenDetail[] | undefined): number | null {
+  if (!details?.length) return null;
   let nano = 0;
-  for (const d of td)
-    nano += (d.token_count || 0) * ((d.cost_per_batch || 0) / (d.batch_size || 1e6));
-  return nano / 1e9;
+  for (const line of details) {
+    if (!line) return null;
+    const { token_count: count, cost_per_batch: cost, batch_size: batch } = line;
+    if (
+      typeof count !== 'number' ||
+      !Number.isSafeInteger(count) ||
+      count < 0 ||
+      typeof cost !== 'number' ||
+      !Number.isFinite(cost) ||
+      cost < 0 ||
+      typeof batch !== 'number' ||
+      !Number.isFinite(batch) ||
+      batch <= 0
+    )
+      return null;
+    nano += count * (cost / batch);
+  }
+  return Number.isFinite(nano) ? nano / 1e9 : null;
 }
 
-// parseAicFromText follows.
-
-/** Parse "53.5 AIC" / "1,234.56 cr" style strings; null if none present. */
+/** Accept an entire nonnegative amount and a credit unit, including a genuine zero. */
 export function parseAicFromText(s: unknown): number | null {
   if (typeof s !== 'string') return null;
-  const m = s.match(/([\d,]+(?:\.\d+)?)\s*(AIC|AIU|cr|credits?)/i);
-  if (!m || m[1] === undefined) return null;
+  const m = s.match(
+    /(?:^|[^\w.,+−-])((?:\d{1,3}(?:,\d{3})+|\d+)(?:\.\d+)?)\s*(?:AIC|AIU|cr|credits?)\b/i,
+  );
+  if (!m?.[1]) return null;
   const n = Number(m[1].replace(/,/g, ''));
   return Number.isFinite(n) ? n : null;
 }

@@ -925,6 +925,19 @@ details.help .hbody b {
   font-weight: 500;
   color: var(--muted);
 }
+.costBasis {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 16px;
+  margin: 7px 0;
+  color: var(--ink2);
+  font: 500 13px / 1.5 var(--sans);
+}
+.costBasis b {
+  margin-left: 3px;
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
+}
 .loopPrompt {
   font-size: 13.5px;
   color: var(--ink);
