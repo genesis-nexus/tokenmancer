@@ -51,7 +51,7 @@ export function Step({ ev, stepNo, maxPrompt, hasInstr }: StepProps) {
       [SEG_COLOR.fresh, 'fresh input', `${fmtTok(ev.freshInput)} tok · ${fmtCr(p.fresh)} cr`],
       [SEG_COLOR.out, 'output', `${fmtTok(ev.completion)} tok · ${fmtCr(p.out)} cr`],
     ],
-    n: `output = ${outPct}% of this step's cost`,
+    n: `Cost split estimated from token rates · output ${outPct}%.`,
   };
   const seg = (v: number, c: string) =>
     v > 0 ? <i style={`width:${(v / ctxTot) * 100}%;background:${c}`} /> : null;
@@ -76,6 +76,7 @@ export function Step({ ev, stepNo, maxPrompt, hasInstr }: StepProps) {
           <div class="kindSub">
             {toolPrefix}
             <span class="mdl">{ev.model}</span>
+            {ev.estimateModel && <span> · assumed {ev.estimateModel} rate</span>}
           </div>
         </div>
         {/* biome-ignore lint/a11y/noNoninteractiveTabindex: focusable so the context split is reachable by keyboard */}

@@ -29,11 +29,14 @@ export function LoopCard({ group: g, hasInstr, fresh }: LoopCardProps) {
   const outPct = loopCost > 0 ? Math.round((g.cParts.out / loopCost) * 100) : 0;
   const cachePct = g.prompt > 0 ? Math.round((g.cacheRead / g.prompt) * 100) : 0;
   const billed = g.steps.filter((s) => !s.isTool);
-  const allExact = billed.length > 0 && billed.every((s) => s.exact);
+  const reported = billed.filter((s) => s.exact);
+  const estimates = billed.filter((s) => !s.exact);
+  const reportedCredits = reported.reduce((sum, step) => sum + step.aic, 0);
+  const estimatedCredits = estimates.reduce((sum, step) => sum + step.aic, 0);
 
   const segTokens = [g.cacheRead, g.cacheWrite, g.fresh, g.completion];
   const loopTT: TooltipData = {
-    t: `loop cost · ${fmtCr(g.aic)} cr`,
+    t: `Estimated token cost split · ${fmtCr(loopCost)} cr`,
     rows: SEG.map(([k, label], i) => {
       const tok = segTokens[i] ?? 0;
       return [SEG_COLOR[k], label, `${fmtTok(tok)} tok · ${fmtCr(g.cParts[k])} cr`] as [
@@ -42,7 +45,7 @@ export function LoopCard({ group: g, hasInstr, fresh }: LoopCardProps) {
         string,
       ];
     }),
-    n: `output = ${outPct}% of this loop's cost`,
+    n: `Output accounts for ${outPct}% of the rate-table estimate.`,
   };
 
   return (
@@ -53,7 +56,7 @@ export function LoopCard({ group: g, hasInstr, fresh }: LoopCardProps) {
           <span>{fmtTime(g.startTs)}</span>
           <span>{g.steps.length} steps</span>
           <span class="cost">
-            {allExact ? '' : '≈ '}
+            {estimates.length > 0 ? '≈ ' : ''}
             {fmtCr(g.aic)} <small>cr</small>
           </span>
         </div>
@@ -75,6 +78,20 @@ export function LoopCard({ group: g, hasInstr, fresh }: LoopCardProps) {
             <span class="noPrompt">[No prompt text found in the debug log for this step]</span>
           )}
         </div>
+        {billed.length > 0 && (
+          <div class="costBasis" aria-label="Cost sources">
+            {reported.length > 0 && (
+              <span>
+                Log-reported <b>{fmtCr(reportedCredits)} cr</b>
+              </span>
+            )}
+            {estimates.length > 0 && (
+              <span>
+                Estimated <b>{fmtCr(estimatedCredits)} cr</b>
+              </span>
+            )}
+          </div>
+        )}
         {/* biome-ignore lint/a11y/noNoninteractiveTabindex: focusable so the cost split is reachable by keyboard */}
         <div class="barHit" data-tt={ttAttr(loopTT)} tabIndex={0}>
           <div class="bar">
@@ -86,7 +103,15 @@ export function LoopCard({ group: g, hasInstr, fresh }: LoopCardProps) {
           </div>
         </div>
         {novice ? (
-          <p class="loopPlain">{dominantCostPhrase(g.cParts)}</p>
+          <p class="loopPlain">
+            {billed.length === 0 ? (
+              'Tool steps only.'
+            ) : loopCost > 0 ? (
+              <>Estimated split · {dominantCostPhrase(g.cParts)}</>
+            ) : (
+              'Token cost breakdown unavailable.'
+            )}
+          </p>
         ) : (
           <div class="loopStats">
             <span>

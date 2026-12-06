@@ -99,6 +99,18 @@ describe('ledger', () => {
     l.appendStep(step({ rawKey: 'b' }), 'ws1');
     l.appendStep(step({ rawKey: 'c' }), 'ws1');
     expect(readSpend()).toHaveLength(3);
+    expect(readSpend()[0]?.exact).toBe(true);
+  });
+
+  it('keeps the original persisted charge when an identified span is repriced on replay', () => {
+    const observed = step({ rawKey: 's|span|123|request|gpt-5.3-codex|1000000|0|25', aic: 25 });
+    const replayed = { ...observed, rawKey: observed.rawKey.replace(/25$/, '175'), aic: 175 };
+    new Ledger().appendStep(observed, 'ws');
+    const restarted = new Ledger();
+    restarted.markSeen(readSpend().map((entry) => entry.rawKey));
+    expect(restarted.appendStep(replayed, 'ws')).toBe(false);
+    new Ledger().appendStep(replayed, 'ws');
+    expect(readSpend().map((entry) => entry.aic)).toEqual([25]);
   });
 
   it('collapses a duplicate rawKey — the two-writer case', () => {
@@ -127,6 +139,7 @@ describe('ledger', () => {
     fs.appendFileSync(ledgerFileFor(AUG), '{"schema":1,"rawKey":"torn","ts":17638');
     expect(() => readSpend()).not.toThrow();
     expect(readSpend()).toHaveLength(3);
+    expect(readSpend()[0]?.exact).toBe(true);
   });
 
   it('rotates monthly and reads across the boundary', () => {

@@ -29,7 +29,7 @@ export function Readout({ onNewSession }: { onNewSession: () => void }) {
               <small>$</small>
               {usd < 0.01 ? usd.toFixed(4) : usd.toFixed(2)}
             </div>
-            <div class="sub">{fmtCr(t.aic)} credits</div>
+            <div class="sub">{fmtCr(t.aic)} credits · dollar equivalent</div>
           </div>
           <div class="stat">
             <div class="lbl">Things you asked for</div>

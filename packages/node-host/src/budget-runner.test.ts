@@ -166,6 +166,13 @@ describe('BudgetRunner alerts', () => {
 });
 
 describe('BudgetRunner persistence', () => {
+  it('omits file targets from new ledger rows when path recording is disabled', () => {
+    const { r } = runner(cfgWith(1000, { privacy: { showPaths: false } }));
+    r.observe(step({ rawKey: 'private', targets: ['src/private-example.ts'] }));
+    expect(readSpend()).toHaveLength(1);
+    expect(readSpend()[0]?.targets).toEqual([]);
+  });
+
   it('writes one ledger line per step, carrying targets', () => {
     const { r } = runner(cfgWith(1000));
     r.observe(step({ rawKey: 'a' }));

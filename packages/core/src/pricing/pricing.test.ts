@@ -67,8 +67,19 @@ describe('rateFor fuzzy matching + table invariants', () => {
     expect(rateFor('anything-unknown')).toBe(MODELS['claude-sonnet-4.6']); // default
   });
 
-  it('keeps cache-write at 1.25x input except the known Sonnet rate', () => {
+  it('uses the published Codex tariff for fresh input, cached input and output', () => {
+    expect(MODELS['gpt-5.3-codex']).toEqual({
+      in: 175,
+      cached: 17.5,
+      cw: 0,
+      out: 1400,
+      tier: 'Powerful',
+    });
+  });
+
+  it('preserves the legacy cache-write estimates for the other rows', () => {
     for (const [id, m] of Object.entries(MODELS)) {
+      if (id === 'gpt-5.3-codex') continue;
       const expected = id === 'claude-sonnet-4.6' ? 375 : Math.round(m.in * 1.25);
       expect(m.cw).toBe(expected);
     }

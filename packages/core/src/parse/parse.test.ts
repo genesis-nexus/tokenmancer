@@ -4,10 +4,11 @@ import { createGroupingContext, processRecord } from './grouping.js';
 import { classifyStep } from './harvest.js';
 import { extractObjects } from './scan.js';
 
-function runLog(records: unknown[]): MeterEvent[] {
+function runLog(records: unknown[], defaultModel?: string): MeterEvent[] {
   const ctx = createGroupingContext();
   const out: MeterEvent[] = [];
-  for (const rec of records) processRecord(rec, 'inbox', ctx, (ev) => out.push(ev));
+  for (const rec of records)
+    processRecord(rec, 'inbox', ctx, (ev) => out.push(ev), { defaultModel });
   return out;
 }
 const steps = (evs: MeterEvent[]): StepEvent[] =>
@@ -217,6 +218,69 @@ describe('grouping funnel (regression-locks the inbox bug)', () => {
     );
     expect(s[0]?.aic).toBeCloseTo(1.94, 6);
     expect(s[0]?.exact).toBe(true);
+  });
+});
+
+describe('Copilot charge evidence', () => {
+  const tokens = { type: 'request', prompt_tokens: 1_000_000 };
+  it('prices missing models with the configured default and preserves the displayed model', () => {
+    expect(steps(runLog([tokens], 'gpt-5-mini'))[0]).toMatchObject({
+      model: 'gpt-5-mini',
+      estimateModel: 'gpt-5-mini',
+      aic: 25,
+      exact: false,
+    });
+    expect(steps(runLog([{ ...tokens, model: 'gpt-5.3-codex' }]))[0]).toMatchObject({
+      aic: 175,
+      exact: false,
+    });
+  });
+
+  it('retains an unknown log model and exposes the assumed rate used to estimate it', () => {
+    expect(steps(runLog([{ ...tokens, model: 'future-model' }], 'gpt-5-mini'))[0]).toMatchObject({
+      model: 'future-model',
+      estimateModel: 'gpt-5-mini',
+      aic: 25,
+      exact: false,
+    });
+  });
+
+  it.each([
+    { copilotUsage: 'usage unavailable' },
+    { copilotUsage: '-3 credits' },
+    { copilotUsage: '5 creditworthy' },
+    { token_details: [] },
+    { token_details: [null] },
+    { total_nano_aiu: -1 },
+    { token_details: [{ token_count: 1, cost_per_batch: 5, batch_size: 0 }] },
+    { token_details: [{ token_count: 1, cost_per_batch: 2, batch_size: 1 }, {}] },
+  ])('falls back to tokens when the reported amount is invalid: %j', (evidence) => {
+    expect(steps(runLog([{ ...tokens, ...evidence }], 'gpt-5-mini'))[0]).toMatchObject({
+      aic: 25,
+      exact: false,
+    });
+  });
+
+  it('chooses the first valid source, including reported zero', () => {
+    const rows = steps(
+      runLog([
+        { ...tokens, total_nano_aiu: 0, copilotUsage: '5 cr' },
+        { ...tokens, token_details: [], copilotUsage: '1.23 AIC' },
+        {
+          ...tokens,
+          token_details: [{ token_count: 0, cost_per_batch: 2, batch_size: 1 }],
+          copilotUsage: '5 cr',
+        },
+        { ...tokens, copilotUsage: '0 credits' },
+      ]),
+    );
+    expect(rows.map((s) => [s.aic, s.exact])).toEqual([
+      [0, true],
+      [1.23, true],
+      [0, true],
+      [0, true],
+    ]);
+    expect(steps(runLog([{ type: 'request', copilotUsage: 'unavailable' }]))).toHaveLength(0);
   });
 });
 

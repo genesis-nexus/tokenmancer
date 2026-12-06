@@ -41,6 +41,9 @@ export interface LedgerEntry {
   provider: ProviderId;
   model: string;
   aic: number;
+  /** Absent on historical rows whose cost source was not recorded. */
+  exact?: boolean;
+  estimateModel?: string;
   /** Cost on the shared axis. `aic / 100` for every row, including upgraded ones. */
   usd: number;
   prompt: number;
@@ -87,6 +90,8 @@ export function entryFromStep(ev: StepEvent, workspaceId: string): LedgerEntry {
     provider: ev.provider,
     model: ev.model,
     aic: ev.aic,
+    exact: ev.exact,
+    ...(ev.estimateModel ? { estimateModel: ev.estimateModel } : {}),
     usd: ev.usd,
     prompt: ev.prompt,
     completion: ev.completion,
@@ -100,6 +105,19 @@ export function entryFromStep(ev: StepEvent, workspaceId: string): LedgerEntry {
     targets: ev.targets,
     contextTokens: 0,
   };
+}
+
+/** Older Copilot keys end with the calculated charge. A rate correction can
+ * change that suffix when tailing a previously recorded span after an upgrade.
+ * Preserve the first stored charge for identified calls. Without a session and
+ * span we retain the original key to avoid merging unrelated calls.
+ */
+function ledgerIdentity(rawKey: string): string {
+  const fields = rawKey.split('|');
+  if (fields.length === 8 && fields[0] && fields[1]) {
+    return fields.slice(0, 7).join('|');
+  }
+  return rawKey;
 }
 
 /**
@@ -116,14 +134,15 @@ export class Ledger {
    * previously-recorded spend twice: once from the seed, once from the replay.
    */
   markSeen(keys: Iterable<string>): void {
-    for (const k of keys) if (k) this.seen.add(k);
+    for (const k of keys) if (k) this.seen.add(ledgerIdentity(k));
   }
 
   /** Returns true when the entry was written, false when it was a repeat. */
   append(entry: LedgerEntry): boolean {
-    if (!entry.rawKey || this.seen.has(entry.rawKey)) return false;
-    this.seen.add(entry.rawKey);
+    const key = ledgerIdentity(entry.rawKey);
+    if (!key || this.seen.has(key)) return false;
     appendLine(ledgerFileFor(entry.ts), JSON.stringify(entry));
+    this.seen.add(key);
     return true;
   }
 
@@ -203,7 +222,9 @@ export function readSpend(opts: ReadSpendOptions = {}): LedgerEntry[] {
       if (e.schema < 1 || e.schema > LEDGER_SCHEMA) continue;
       if (typeof e.ts !== 'number' || e.ts < from || e.ts > to) continue;
       if (opts.workspaceId && e.workspaceId !== opts.workspaceId) continue;
-      byKey.set(e.rawKey, upgradeEntry(e));
+      const key = ledgerIdentity(e.rawKey);
+      const existing = byKey.get(key);
+      if (!existing || existing.rawKey === e.rawKey) byKey.set(key, upgradeEntry(e));
     }
   }
   return [...byKey.values()].sort((a, b) => a.ts - b.ts);

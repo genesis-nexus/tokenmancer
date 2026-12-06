@@ -5,7 +5,7 @@ import {
   freshInput,
   parseAicFromText,
 } from '../pricing/credits.js';
-import { CREDIT_USD, DEFAULT_MODEL, rateFor } from '../pricing/models.js';
+import { CREDIT_USD, DEFAULT_MODEL, MODELS, modelIdFor } from '../pricing/models.js';
 import { classifyStep, harvest } from './harvest.js';
 import {
   type InstructionAccumulator,
@@ -145,9 +145,14 @@ function buildStepCore(
 ): StepCore | null {
   const h = harvest(rec, {});
   const hasTokens = h.prompt != null || h.completion != null;
-  const hasCredit = h.nano != null || h.tokenDetails != null || h.copilotUsageStr != null;
+  const reported =
+    h.nano != null
+      ? h.nano / 1e9
+      : (aicFromDetails(h.tokenDetails) ?? parseAicFromText(h.copilotUsageStr));
+  const modelName = h.model?.trim() || defaultModel;
+  const estimateModel = modelIdFor(modelName, modelIdFor(defaultModel));
   const isToolCall = rec.type === 'tool_call';
-  if (!hasTokens && !hasCredit && !isToolCall) return null;
+  if (!hasTokens && reported == null && !isToolCall) return null;
 
   const prompt = h.prompt || 0;
   const completion = h.completion || 0;
@@ -155,16 +160,10 @@ function buildStepCore(
   const cacheWrite = h.cacheWrite || 0;
   const fresh = freshInput(prompt, cacheRead, cacheWrite);
 
-  let aic = 0;
-  if (h.nano != null) aic = h.nano / 1e9;
-  else if (h.tokenDetails != null) aic = aicFromDetails(h.tokenDetails);
-  else if (h.copilotUsageStr != null) aic = parseAicFromText(h.copilotUsageStr) ?? 0;
-  else if (hasTokens) {
-    const r = rateFor(h.model);
-    aic = creditsFromCounts({ fresh, cacheRead, cacheWrite, output: completion }, r);
-  }
-
-  const isToolStep = isToolCall && !hasTokens && !hasCredit;
+  const aic =
+    reported ??
+    creditsFromCounts({ fresh, cacheRead, cacheWrite, output: completion }, MODELS[estimateModel]);
+  const isToolStep = isToolCall && !hasTokens && reported == null;
   let requestType: string;
   let toolName: string;
   let model: string;
@@ -175,7 +174,7 @@ function buildStepCore(
   } else {
     requestType = h.reqType || 'LLM request';
     toolName = h.tool || '';
-    model = h.model || defaultModel;
+    model = modelName;
   }
   const stepKind = classifyStep(requestType, toolName);
   const snippet = extractPromptSnippet(rec);
@@ -210,7 +209,10 @@ function buildStepCore(
     freshInput: fresh,
     aic: roundedAic,
     usd: Number((roundedAic * CREDIT_USD).toFixed(8)),
-    exact: hasCredit || isToolStep,
+    exact: reported != null || isToolStep,
+    ...(!isToolStep && reported == null && (!h.model?.trim() || estimateModel !== modelName)
+      ? { estimateModel }
+      : {}),
     promptSnippet: snippet || '[No prompt/chat payload in this log event]',
     systemPromptFile: typeof attrs?.systemPromptFile === 'string' ? attrs.systemPromptFile : '',
     sessionId: str(rec, 'sid'),

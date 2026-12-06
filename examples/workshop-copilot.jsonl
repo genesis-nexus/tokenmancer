@@ -1,0 +1,4 @@
+{"sid":"workshop-example","ts":1796551200000,"type":"user_message","spanId":"prompt","attrs":{"userRequest":"Workshop example \u00b7 Why did this test fix use more credits for the answer than the input?"}}
+{"sid":"workshop-example","ts":1796551201000,"parentSpanId":"prompt","model":"gpt-5.3-codex","type":"request","spanId":"plan","prompt_tokens":4000,"completion_tokens":500,"total_nano_aiu":1400000000}
+{"sid":"workshop-example","ts":1796551202000,"type":"tool_call","parentSpanId":"prompt","spanId":"read","name":"read_file","attrs":{"args":{"filePath":"src/cart.test.ts"}}}
+{"sid":"workshop-example","ts":1796551203000,"parentSpanId":"prompt","model":"gpt-5.3-codex","type":"request","spanId":"fix","prompt_tokens":8000,"cached_tokens":4000,"completion_tokens":1000}

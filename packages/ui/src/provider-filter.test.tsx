@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { render } from 'preact';
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { ProviderFilter } from './components/ProviderFilter.js';
 import { WorkspaceBar } from './components/WorkspaceBar.js';
 import {
@@ -48,7 +48,8 @@ class Fake implements MeterTransport {
   dispose(): void {}
 }
 
-const tick = () => new Promise((r) => setTimeout(r, 20));
+const waitForWorkspace = () =>
+  vi.waitFor(() => expect(document.querySelector('#wsSelect option[value="c1"]')).not.toBeNull());
 
 let root: HTMLDivElement;
 beforeEach(() => {
@@ -119,7 +120,7 @@ describe('the toggle only appears when there is a choice to make', () => {
 describe('the workspace picker respects the filter', () => {
   it('lists both agents by default and narrows when one is chosen', async () => {
     render(<WorkspaceBar transport={new Fake([COPILOT, CLAUDE])} />, root);
-    await tick();
+    await waitForWorkspace();
 
     const sel = () => document.getElementById('wsSelect') as HTMLSelectElement;
     // 2 workspaces + the placeholder row
@@ -129,7 +130,7 @@ describe('the workspace picker respects the filter', () => {
       (b) => b.textContent === 'Claude Code',
     ) as HTMLButtonElement;
     claudeBtn.click();
-    await tick();
+    await vi.waitFor(() => expect(root.querySelector('#wsSelect option[value="c1"]')).toBeNull());
 
     const opts = [...sel().querySelectorAll('option')].map((o) => o.textContent);
     expect(opts).toHaveLength(2);
@@ -138,17 +139,16 @@ describe('the workspace picker respects the filter', () => {
 
   it('drops a selection the filter has hidden rather than acting on it', async () => {
     render(<WorkspaceBar transport={new Fake([COPILOT, CLAUDE])} />, root);
-    await tick();
+    await waitForWorkspace();
 
     const sel = document.getElementById('wsSelect') as HTMLSelectElement;
     sel.value = 'c1';
     sel.dispatchEvent(new Event('change'));
-    await tick();
 
     const tailBtn = [...document.querySelectorAll('button')].find((b) =>
       b.textContent?.includes('Tail live'),
     ) as HTMLButtonElement;
-    expect(tailBtn.disabled).toBe(false);
+    await vi.waitFor(() => expect(tailBtn.disabled).toBe(false));
 
     // Filtering to the other agent must disarm the button, not leave it primed
     // to tail a workspace the select no longer shows.
@@ -156,7 +156,7 @@ describe('the workspace picker respects the filter', () => {
       (b) => b.textContent === 'Claude Code',
     ) as HTMLButtonElement;
     claudeBtn.click();
-    await tick();
+    await vi.waitFor(() => expect(root.querySelector('#wsSelect option[value="c1"]')).toBeNull());
 
     expect(
       (
@@ -169,10 +169,14 @@ describe('the workspace picker respects the filter', () => {
 
   it('says so when the filter empties an otherwise populated list', async () => {
     render(<WorkspaceBar transport={new Fake([COPILOT, CLAUDE])} />, root);
-    await tick();
+    await waitForWorkspace();
     setProviderFilter('claude');
     render(<WorkspaceBar transport={new Fake([COPILOT])} />, root);
-    await tick();
+    await vi.waitFor(() =>
+      expect(root.querySelector('#wsSelect option')?.textContent).toBe(
+        'No workspaces for this agent',
+      ),
+    );
 
     const first = document.querySelector('#wsSelect option');
     expect(first?.textContent).toBe('No workspaces for this agent');
@@ -180,7 +184,7 @@ describe('the workspace picker respects the filter', () => {
 
   it('survives a machine with only one agent — no toggle, full list', async () => {
     render(<WorkspaceBar transport={new Fake([COPILOT])} />, root);
-    await tick();
+    await waitForWorkspace();
     expect(document.querySelector('.providerFilter')).toBeNull();
     expect(document.querySelectorAll('#wsSelect option')).toHaveLength(2);
   });

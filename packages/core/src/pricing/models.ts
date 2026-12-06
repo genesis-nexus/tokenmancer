@@ -2,10 +2,8 @@
 // copies that used to live in the server, three HTML files, and the Python harness
 // (see plan §1). Canonical form: full model ids, four explicit rate lines, tiers.
 //
-// Rates are AI-Credits (AIC) per 1,000,000 tokens. 1 AIC = $0.01. Cache-write is a
-// one-time premium ≈ 1.25× input (Sonnet's 375 is a known real rate); every `cw`
-// below equals round(in × 1.25) except Sonnet. The monthly pool is 5,000
-// non-rolling credits per seat.
+// Rates are AI-Credits per million tokens. 1 credit = $0.01. These rows are
+// used for estimates when the log supplies no charge, and for simulations.
 
 export type Tier = 'Lightweight' | 'Standard' | 'Powerful' | 'Frontier';
 
@@ -23,8 +21,9 @@ export interface ModelRate {
 
 export const MODELS = {
   'gpt-5-mini': { in: 25, cached: 2.5, cw: 31, out: 200, tier: 'Lightweight' },
-  // Copilot's gpt-5.3-codex telemetry currently aligns with mini-tier economics.
-  'gpt-5.3-codex': { in: 25, cached: 2.5, cw: 31, out: 200, tier: 'Lightweight' },
+  // GitHub Copilot models and pricing, checked 2026-12-06. No cache-write tariff.
+  // https://docs.github.com/en/copilot/reference/copilot-billing/models-and-pricing
+  'gpt-5.3-codex': { in: 175, cached: 17.5, cw: 0, out: 1400, tier: 'Powerful' },
   'gemini-3-flash': { in: 50, cached: 5, cw: 63, out: 300, tier: 'Lightweight' },
   'claude-haiku-4.5': { in: 100, cached: 10, cw: 125, out: 500, tier: 'Lightweight' },
   'gpt-4.1': { in: 200, cached: 50, cw: 250, out: 800, tier: 'Standard' },

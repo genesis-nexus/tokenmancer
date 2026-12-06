@@ -228,13 +228,11 @@ export function App({
             </div>
           ) : (
             <div class="hbody">
-              <b>One prompt = one loop card.</b> Steps run top to bottom; each is one model
-              round-trip. The bar on a step is that call's <b>context window</b>, scaled to the
-              loop's largest — it grows step after step because the whole conversation is re-sent on
-              every call. Its segments show who absorbed it: cache-read (cheap), cache-write
-              (one-time premium), fresh input (full price). The bar under the prompt splits the{' '}
-              <b>loop's cost</b> — watch output, a few hundred tokens, take the biggest slice of the
-              bill. Hover any bar for exact numbers; a loop's <b>step table</b> holds every figure.
+              <b>One prompt = one loop card.</b> Expand the steps to see model calls and tool
+              actions. A model call’s bar shows its input context relative to the largest call in
+              this loop. The bar under the prompt shows the estimated cost split by token type.
+              Hover or focus a bar for the breakdown, or open the step table to inspect individual
+              calls.
             </div>
           )}
         </details>

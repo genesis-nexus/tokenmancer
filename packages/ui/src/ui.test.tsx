@@ -103,6 +103,7 @@ describe('meter UI renders the loop card', () => {
 
     const html = document.body.innerHTML;
     expect(html).toContain('Refactor formatPrice');
+    expect(root.querySelector('.costBasis')?.textContent).toBe('Estimated 1.70 cr');
     // sticky readout hero shows a credit total
     expect(document.querySelector('.readout .stat.hero .val')?.textContent).toContain('cr');
     // the step table (every-number view) is present
@@ -113,6 +114,23 @@ describe('meter UI renders the loop card', () => {
     render(null, root);
     root.remove();
   });
+});
+
+it('shows reported and estimated subtotals together for a mixed loop', async () => {
+  const root = document.createElement('div');
+  document.body.appendChild(root);
+  const events = generate([
+    ...LINES,
+    '{"type":"request","sid":"s1","spanId":"r2","parentSpanId":"p1","total_nano_aiu":1230000000}',
+  ]);
+  render(<App transport={new ReplayTransport(() => events)} sourceBar={null} />, root);
+  await waitForSelector('.costBasis');
+  expect(root.querySelector('.costBasis')?.textContent).toBe(
+    'Log-reported 1.23 crEstimated 1.70 cr',
+  );
+  expect(root.querySelector('.loopMeta .cost')?.textContent).toContain('2.92');
+  render(null, root);
+  root.remove();
 });
 
 class FakeTransport implements MeterTransport {
