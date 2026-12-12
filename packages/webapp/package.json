@@ -1,7 +1,7 @@
 {
   "name": "tokenmancer",
-  "version": "0.1.1",
-  "description": "GitHub Copilot Tokenmancer — a local-first meter that prices every Copilot agent step (AI-Credits), live from the debug log. Runs on your machine; the browser is the UI.",
+  "version": "0.1.4",
+  "description": "Track GitHub Copilot and Claude Code usage and cost locally: a live meter that prices every agent step (Copilot AI-Credits, Claude Code dollars), with session replay, budgets and a what-if simulator.",
   "license": "MIT",
   "type": "module",
   "repository": {
@@ -16,12 +16,24 @@
   "keywords": [
     "github-copilot",
     "copilot",
-    "tokens",
+    "copilot-usage",
     "ai-credits",
+    "premium-requests",
+    "claude-code",
+    "claude",
+    "token-usage",
+    "token-counter",
     "usage",
-    "meter",
     "cost",
-    "llm"
+    "cost-tracking",
+    "budget",
+    "meter",
+    "llm",
+    "llm-cost",
+    "finops",
+    "local-first",
+    "cli",
+    "vscode"
   ],
   "bin": {
     "tokenmancer": "./dist/server.js"
