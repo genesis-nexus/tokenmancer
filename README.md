@@ -6,14 +6,20 @@
 
 <p align="center"><a href="https://genesis-nexus.github.io/tokenmancer/"><b>genesis-nexus.github.io/tokenmancer</b></a></p>
 
-# GitHub Copilot Tokenmancer
+<p align="center">
+  <a href="https://www.npmjs.com/package/tokenmancer"><img src="https://img.shields.io/npm/v/tokenmancer?color=9EFF3D&labelColor=0A0D13" alt="npm version"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/npm/l/tokenmancer?labelColor=0A0D13" alt="MIT license"></a>
+  <img src="https://img.shields.io/node/v/tokenmancer?labelColor=0A0D13" alt="Node version">
+</p>
 
-See what every GitHub Copilot prompt **really costs** — a live AI-Credit meter, session replay, and a what-if simulator. Two ways to run it, one shared engine:
+# Tokenmancer: GitHub Copilot and Claude Code usage meter
+
+See what every GitHub Copilot or Claude Code prompt **really costs** — a live usage meter (Copilot AI-Credits, Claude Code dollars), session replay, and a what-if simulator. Two ways to run it, one shared engine:
 
 - **Local-first web app** — `npx tokenmancer`, opens in your browser.
 - **VS Code extension** — the meter lives in your editor's sidebar.
 
-Every prompt fans out into a loop of model calls (plan → read → search → edit → verify). Tokenmancer reads Copilot's own agent debug log and lays each loop out as a priced, step-by-step timeline: which model ran each step, the context window growing call after call, and a cost bar splitting every bill into **cache-read / cache-write / fresh-input / output** — with output, a few hundred tokens, routinely the biggest slice.
+Every prompt fans out into a loop of model calls (plan → read → search → edit → verify). Tokenmancer reads Copilot's own agent debug log, or Claude Code's local session transcripts, and lays each loop out as a priced, step-by-step timeline: which model ran each step, the context window growing call after call, and a cost bar splitting every bill into **cache-read / cache-write / fresh-input / output** — with output, a few hundred tokens, routinely the biggest slice.
 
 Everything runs **on your machine** — nothing is uploaded. Your prompt text is shown, because it is the only readable handle on a loop; one flag redacts it for screenshares.
 
@@ -22,8 +28,10 @@ Everything runs **on your machine** — nothing is uploaded. Your prompt text is
 ### Web app (no install)
 
 ```bash
-npx tokenmancer --open        # once published to npm
+npx tokenmancer --open
 ```
+
+Needs Node 20 or newer. The package is [`tokenmancer` on npm](https://www.npmjs.com/package/tokenmancer) and has zero runtime dependencies.
 
 ### From this repo
 
@@ -36,7 +44,9 @@ pnpm start -- --tail "<…/GitHub.copilot-chat/debug-logs/main.jsonl>"
 
 Then open the printed URL, pick a workspace in the bar, and hit **▶ Tail live** — or open **Past sessions →** to browse and replay any recorded run.
 
-Enable Copilot's agent debug log in VS Code settings first:
+**Claude Code** needs no setup: Tokenmancer finds its transcripts under `~/.claude/projects` (or `$CLAUDE_CONFIG_DIR/projects`) and lists each project as its own workspace.
+
+**GitHub Copilot** needs its agent debug log turned on in VS Code settings first:
 
 ```json
 "github.copilot.chat.agentDebugLog.fileLogging.enabled": true
@@ -45,6 +55,8 @@ Enable Copilot's agent debug log in VS Code settings first:
 (A second `agentDebugLog.enabled` setting existed before Copilot Chat 0.48 — it's deprecated now and folded into the setting above, so it's no longer needed.)
 
 ### VS Code extension
+
+Not on the Visual Studio Marketplace yet, so for now build the `.vsix` from this repo and install it:
 
 ```bash
 pnpm --filter tokenmancer package   # → dist/tokenmancer.vsix
@@ -57,7 +69,7 @@ The **Tokenmancer** activity-bar view meters the current workspace; the command 
 
 | Surface | What it does |
 |---|---|
-| **Live Meter** | Tails a Copilot log and prices each agent loop as it happens. |
+| **Live Meter** | Tails a Copilot log or Claude Code transcript and prices each agent loop as it happens. |
 | **Session Replay** | Browse past sessions on this machine by date and replay any of them — great for debugging a run after the fact. |
 | **What-if Simulator** | Paste text → exact o200k token counts → model the AI-Credit cost across every model, with cache and output levers. |
 | **Workspace Analytics** | Day-by-day trends, cache and model-switching behaviour, and plain-English recommendations across every session in a workspace. Each measure is drawn with the mark that fits it — counted events as bars on whole-number gridlines, spend as an area, a bounded rate as a bare line. |
